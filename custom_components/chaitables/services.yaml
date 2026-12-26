@@ -1,0 +1,19 @@
+get_times:
+  name: Get Chai Tables Times
+  description: Return cached Chai Tables visible sunrise and sunset times to the second for a date range.
+  fields:
+    start_date:
+      name: Start date
+      description: First Gregorian date (YYYY-MM-DD). Defaults to today.
+      example: "2026-12-26"
+      selector:
+        date:
+    days:
+      name: Days
+      description: Number of days to return (1-60).
+      default: 14
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box

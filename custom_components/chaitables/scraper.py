@@ -1,0 +1,206 @@
+"""Chai Tables HTML scraper and parser (zero external dependencies)."""
+
+from __future__ import annotations
+
+from html.parser import HTMLParser
+import logging
+import re
+from typing import Any
+
+from aiohttp import ClientError
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+_LOGGER = logging.getLogger(__name__)
+
+CHAI_URLS = (
+    "http://www.chaitables.com/cgi-bin/ChaiTables.cgi/",
+    "https://chaitables.com/cgi-bin/ChaiTables.cgi/",
+)
+
+MONTH_MAP = {
+    "Tishrey": "TISHREI",
+    "Chesvan": "MARCHESHVAN",
+    "Kislev": "KISLEV",
+    "Teves": "TEVET",
+    "Shvat": "SHVAT",
+    "Adar": "ADAR",
+    "Adar I": "ADAR_I",
+    "Adar II": "ADAR_II",
+    "Nisan": "NISAN",
+    "Iyar": "IYAR",
+    "Iyyar": "IYAR",
+    "Sivan": "SIVAN",
+    "Tamuz": "TAMMUZ",
+    "Av": "AV",
+    "Elul": "ELUL",
+    "תשרי": "TISHREI",
+    "מרחשון": "MARCHESHVAN",
+    "חשוון": "MARCHESHVAN",
+    "כסלו": "KISLEV",
+    "טבת": "TEVET",
+    "שבט": "SHVAT",
+    "אדר": "ADAR",
+    "אדר א": "ADAR_I",
+    "אדר ב": "ADAR_II",
+    "ניסן": "NISAN",
+    "אייר": "IYAR",
+    "סיון": "SIVAN",
+    "סיוון": "SIVAN",
+    "תמוז": "TAMMUZ",
+    "אב": "AV",
+    "אלול": "ELUL",
+}
+
+TIME_RE = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?$")
+
+
+class _TableParser(HTMLParser):
+    """Extract HTML tables as lists of rows of cell strings."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tables: list[list[list[str]]] = []
+        self._in_table = False
+        self._in_row = False
+        self._in_cell = False
+        self._cur_table: list[list[str]] = []
+        self._cur_row: list[str] = []
+        self._cur_cell: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t == "table":
+            self._in_table = True
+            self._cur_table = []
+        elif t == "tr" and self._in_table:
+            self._in_row = True
+            self._cur_row = []
+        elif t in ("td", "th") and self._in_row:
+            self._in_cell = True
+            self._cur_cell = []
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in ("td", "th") and self._in_cell:
+            self._in_cell = False
+            self._cur_row.append("".join(self._cur_cell).strip())
+        elif t == "tr" and self._in_row:
+            self._in_row = False
+            if self._cur_row:
+                self._cur_table.append(self._cur_row)
+        elif t == "table" and self._in_table:
+            self._in_table = False
+            if self._cur_table:
+                self.tables.append(self._cur_table)
+
+    def handle_data(self, data: str) -> None:
+        if self._in_cell:
+            self._cur_cell.append(data)
+
+
+def parse_chaitables_html(html_text: str) -> dict[str, dict[str, str]]:
+    """Parse a Chai Tables HTML page into {MONTH_KEY: {day_str: HH:MM:SS}}."""
+    parser = _TableParser()
+    parser.feed(html_text)
+
+    for table in parser.tables:
+        col_to_month: dict[int, str] = {}
+        start_row = 0
+
+        for r_idx, row in enumerate(table):
+            for c_idx, cell in enumerate(row):
+                clean = cell.replace('"', "").replace("'", "").strip()
+                for label, month_key in MONTH_MAP.items():
+                    if label == clean or label in clean:
+                        col_to_month[c_idx] = month_key
+                        break
+            if len(col_to_month) >= 6:
+                start_row = r_idx + 1
+                break
+
+        if not col_to_month:
+            continue
+
+        parsed: dict[str, dict[str, str]] = {m: {} for m in col_to_month.values()}
+        for day_offset, row in enumerate(table[start_row:], start=1):
+            if len(row) < 3:
+                continue
+            day_num = day_offset
+            if row[0].isdigit():
+                day_num = int(row[0])
+            if not (1 <= day_num <= 30):
+                continue
+            for c_idx, month_key in col_to_month.items():
+                if c_idx >= len(row):
+                    continue
+                val = row[c_idx].strip()
+                if TIME_RE.match(val):
+                    parts = val.split(":")
+                    hh = parts[0].zfill(2)
+                    mm = parts[1].zfill(2)
+                    ss = parts[2].zfill(2) if len(parts) == 3 else "00"
+                    parsed[month_key][str(day_num)] = f"{hh}:{mm}:{ss}"
+
+        total = sum(len(v) for v in parsed.values())
+        if total > 200:
+            return parsed
+
+    return {}
+
+
+async def async_fetch_year_table(
+    hass: HomeAssistant,
+    *,
+    hebrew_year: int,
+    country: str,
+    metro_area: str,
+    cgi_type: str,
+    round_second: str,
+) -> dict[str, dict[str, str]]:
+    """Fetch and parse one Hebrew year's Chai Tables grid."""
+    session = async_get_clientsession(hass)
+    params = {
+        "cgi_TableType": "BY",
+        "cgi_country": country,
+        "cgi_USAcities1": "1",
+        "cgi_USAcities2": "0",
+        "cgi_searchradius": "",
+        "cgi_Placename": "?",
+        "cgi_eroslatitude": "0.0",
+        "cgi_eroslongitude": "0.0",
+        "cgi_eroshgt": "0.0",
+        "cgi_geotz": "2",
+        "cgi_exactcoord": "OFF",
+        "cgi_MetroArea": metro_area,
+        "cgi_types": cgi_type,
+        "cgi_RoundSecond": round_second,
+        "cgi_AddCushion": "0",
+        "cgi_24hr": "ON",
+        "cgi_DST": "ON",
+        "cgi_typezman": "-1",
+        "cgi_yrheb": str(hebrew_year),
+        "cgi_optionheb": "1",
+        "cgi_UserNumber": "49939",
+        "cgi_Language": "English",
+        "cgi_AllowShaving": "OFF",
+    }
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; HomeAssistant-ChaiTables/1.0)"}
+
+    last_err: Exception | None = None
+    for base_url in CHAI_URLS:
+        try:
+            async with session.get(base_url, params=params, headers=headers, timeout=45) as resp:
+                resp.raise_for_status()
+                text = await resp.text(errors="replace")
+                parsed = parse_chaitables_html(text)
+                if parsed:
+                    return parsed
+        except (ClientError, TimeoutError, ValueError) as err:
+            last_err = err
+            _LOGGER.debug("ChaiTables fetch failed on %s (type=%s): %s", base_url, cgi_type, err)
+
+    if last_err:
+        _LOGGER.warning("Unable to fetch ChaiTables year %s (type=%s): %s", hebrew_year, cgi_type, last_err)
+    return {}

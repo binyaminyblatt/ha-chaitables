@@ -1,0 +1,11 @@
+{
+  "domain": "chaitables",
+  "name": "Chai Tables Zmanim",
+  "codeowners": ["@binyaminyblatt"],
+  "config_flow": true,
+  "documentation": "https://github.com/binyaminyblatt/ha-chaitables",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/binyaminyblatt/ha-chaitables/issues",
+  "version": "1.0.0"
+}

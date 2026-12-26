@@ -1,0 +1,18 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Chai Tables Zmanim",
+        "description": "Configure the Chai Tables location to scrape visible sunrise and sunset times.",
+        "data": {
+          "country": "Country / Region (e.g. Eretz Yisroel, Israel, USA)",
+          "metro_area": "Metro Area (e.g. ירושלים, jerusalem, תל_אביב-יפו, חיפה)",
+          "round_second": "Second Rounding (-1 = Exact Second, 0 = Nearest Minute, 5 = 5s)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This Chai Tables location is already configured."
+    }
+  }
+}
