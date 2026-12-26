@@ -12,6 +12,8 @@ from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .const import MODE_COORDS
+
 _LOGGER = logging.getLogger(__name__)
 
 CHAI_URLS = (
@@ -20,37 +22,16 @@ CHAI_URLS = (
 )
 
 MONTH_MAP = {
-    "Tishrey": "TISHREI",
-    "Chesvan": "MARCHESHVAN",
-    "Kislev": "KISLEV",
-    "Teves": "TEVET",
-    "Shvat": "SHVAT",
-    "Adar": "ADAR",
-    "Adar I": "ADAR_I",
-    "Adar II": "ADAR_II",
-    "Nisan": "NISAN",
-    "Iyar": "IYAR",
-    "Iyyar": "IYAR",
-    "Sivan": "SIVAN",
-    "Tamuz": "TAMMUZ",
-    "Av": "AV",
-    "Elul": "ELUL",
-    "תשרי": "TISHREI",
-    "מרחשון": "MARCHESHVAN",
-    "חשוון": "MARCHESHVAN",
-    "כסלו": "KISLEV",
-    "טבת": "TEVET",
-    "שבט": "SHVAT",
-    "אדר": "ADAR",
-    "אדר א": "ADAR_I",
-    "אדר ב": "ADAR_II",
-    "ניסן": "NISAN",
-    "אייר": "IYAR",
-    "סיון": "SIVAN",
-    "סיוון": "SIVAN",
-    "תמוז": "TAMMUZ",
-    "אב": "AV",
-    "אלול": "ELUL",
+    "Tishrey": "TISHREI", "Chesvan": "MARCHESHVAN", "Kislev": "KISLEV",
+    "Teves": "TEVET", "Shvat": "SHVAT", "Adar": "ADAR",
+    "Adar I": "ADAR_I", "Adar II": "ADAR_II", "Nisan": "NISAN",
+    "Iyar": "IYAR", "Iyyar": "IYAR", "Sivan": "SIVAN",
+    "Tamuz": "TAMMUZ", "Av": "AV", "Elul": "ELUL",
+    "תשרי": "TISHREI", "מרחשון": "MARCHESHVAN", "חשוון": "MARCHESHVAN",
+    "כסלו": "KISLEV", "טבת": "TEVET", "שבט": "SHVAT", "אדר": "ADAR",
+    "אדר א": "ADAR_I", "אדר ב": "ADAR_II", "ניסן": "NISAN",
+    "אייר": "IYAR", "סיון": "SIVAN", "סיוון": "SIVAN",
+    "תמוז": "TAMMUZ", "אב": "AV", "אלול": "ELUL",
 }
 
 TIME_RE = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?$")
@@ -127,9 +108,7 @@ def parse_chaitables_html(html_text: str) -> dict[str, dict[str, str]]:
         for day_offset, row in enumerate(table[start_row:], start=1):
             if len(row) < 3:
                 continue
-            day_num = day_offset
-            if row[0].isdigit():
-                day_num = int(row[0])
+            day_num = int(row[0]) if row[0].isdigit() else day_offset
             if not (1 <= day_num <= 30):
                 continue
             for c_idx, month_key in col_to_month.items():
@@ -143,26 +122,64 @@ def parse_chaitables_html(html_text: str) -> dict[str, dict[str, str]]:
                     ss = parts[2].zfill(2) if len(parts) == 3 else "00"
                     parsed[month_key][str(day_num)] = f"{hh}:{mm}:{ss}"
 
-        total = sum(len(v) for v in parsed.values())
-        if total > 200:
+        if sum(len(v) for v in parsed.values()) > 200:
             return parsed
 
     return {}
 
 
-async def async_fetch_year_table(
-    hass: HomeAssistant,
+def build_chaitables_params(
     *,
     hebrew_year: int,
+    cgi_type: str,
+    mode: str,
     country: str,
     metro_area: str,
-    cgi_type: str,
+    table_type: str,
+    latitude: float,
+    longitude: float,
+    elevation: float,
+    timezone_offset: float,
     round_second: str,
-) -> dict[str, dict[str, str]]:
-    """Fetch and parse one Hebrew year's Chai Tables grid."""
-    session = async_get_clientsession(hass)
-    params = {
-        "cgi_TableType": "BY",
+    add_cushion: str,
+    dst: bool,
+) -> dict[str, str]:
+    """Build ChaiTables CGI query parameters for Metro Area or Worldwide Coordinates."""
+    base: dict[str, str] = {
+        "cgi_types": cgi_type,
+        "cgi_RoundSecond": round_second,
+        "cgi_AddCushion": add_cushion,
+        "cgi_24hr": "ON",
+        "cgi_DST": "ON" if dst else "OFF",
+        "cgi_typezman": "-1",
+        "cgi_yrheb": str(hebrew_year),
+        "cgi_optionheb": "1",
+        "cgi_UserNumber": "295697",
+        "cgi_Language": "English",
+        "cgi_AllowShaving": "OFF",
+    }
+    if mode == MODE_COORDS:
+        # ChaiTables uses inverted longitude sign (-East / +West)
+        chai_lon = -float(longitude)
+        return {
+            **base,
+            "cgi_TableType": "Astr",
+            "cgi_country": "Astro",
+            "cgi_DTMs": "2",
+            "cgi_ignoretiles": "ON",
+            "cgi_exactcoord": "ON",
+            "cgi_eroslatitude": str(latitude),
+            "cgi_eroslongitude": str(chai_lon),
+            "cgi_eroshgt": str(elevation),
+            "cgi_erosaprn": "0.5",
+            "cgi_erosdiflat": "1",
+            "cgi_erosdiflon": "1",
+            "cgi_geotz": str(timezone_offset),
+            "cgi_MetroArea": "",
+        }
+    return {
+        **base,
+        "cgi_TableType": table_type,
         "cgi_country": country,
         "cgi_USAcities1": "1",
         "cgi_USAcities2": "0",
@@ -174,19 +191,44 @@ async def async_fetch_year_table(
         "cgi_geotz": "2",
         "cgi_exactcoord": "OFF",
         "cgi_MetroArea": metro_area,
-        "cgi_types": cgi_type,
-        "cgi_RoundSecond": round_second,
-        "cgi_AddCushion": "0",
-        "cgi_24hr": "ON",
-        "cgi_DST": "ON",
-        "cgi_typezman": "-1",
-        "cgi_yrheb": str(hebrew_year),
-        "cgi_optionheb": "1",
-        "cgi_UserNumber": "49939",
-        "cgi_Language": "English",
-        "cgi_AllowShaving": "OFF",
     }
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; HomeAssistant-ChaiTables/1.0)"}
+
+
+async def async_fetch_year_table(
+    hass: HomeAssistant,
+    *,
+    hebrew_year: int,
+    cgi_type: str,
+    mode: str,
+    country: str,
+    metro_area: str,
+    table_type: str,
+    latitude: float,
+    longitude: float,
+    elevation: float,
+    timezone_offset: float,
+    round_second: str,
+    add_cushion: str,
+    dst: bool,
+) -> dict[str, dict[str, str]]:
+    """Fetch and parse one Hebrew year's Chai Tables grid."""
+    session = async_get_clientsession(hass)
+    params = build_chaitables_params(
+        hebrew_year=hebrew_year,
+        cgi_type=cgi_type,
+        mode=mode,
+        country=country,
+        metro_area=metro_area,
+        table_type=table_type,
+        latitude=latitude,
+        longitude=longitude,
+        elevation=elevation,
+        timezone_offset=timezone_offset,
+        round_second=round_second,
+        add_cushion=add_cushion,
+        dst=dst,
+    )
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; HomeAssistant-ChaiTables/1.1)"}
 
     last_err: Exception | None = None
     for base_url in CHAI_URLS:

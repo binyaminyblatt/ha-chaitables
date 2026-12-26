@@ -18,16 +18,31 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ADD_CUSHION,
     CONF_COUNTRY,
+    CONF_DST,
+    CONF_ELEVATION,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
     CONF_METRO_AREA,
+    CONF_MODE,
     CONF_ROUND_SECOND,
+    CONF_TABLE_TYPE,
+    CONF_TIMEZONE_OFFSET,
+    DEFAULT_ADD_CUSHION,
     DEFAULT_COUNTRY,
+    DEFAULT_DST,
     DEFAULT_METRO_AREA,
+    DEFAULT_MODE,
     DEFAULT_ROUND_SECOND,
+    DEFAULT_TABLE_TYPE,
     DOMAIN,
+    MODE_COORDS,
     SERVICE_GET_TIMES,
     STORAGE_KEY_PREFIX,
     STORAGE_VERSION,
+    ZMAN_TYPES_COORDS,
+    ZMAN_TYPES_METRO,
 )
 from .scraper import async_fetch_year_table
 
@@ -48,9 +63,19 @@ class ChaiTablesDataManager:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        self.country = entry.data.get(CONF_COUNTRY, DEFAULT_COUNTRY)
-        self.metro_area = entry.data.get(CONF_METRO_AREA, DEFAULT_METRO_AREA)
-        self.round_second = entry.data.get(CONF_ROUND_SECOND, DEFAULT_ROUND_SECOND)
+        d = entry.data
+        self.mode = d.get(CONF_MODE, DEFAULT_MODE)
+        self.country = d.get(CONF_COUNTRY, DEFAULT_COUNTRY)
+        self.metro_area = d.get(CONF_METRO_AREA, DEFAULT_METRO_AREA)
+        self.table_type = d.get(CONF_TABLE_TYPE, DEFAULT_TABLE_TYPE)
+        self.latitude = float(d.get(CONF_LATITUDE, hass.config.latitude))
+        self.longitude = float(d.get(CONF_LONGITUDE, hass.config.longitude))
+        self.elevation = float(d.get(CONF_ELEVATION, hass.config.elevation or 0))
+        self.timezone_offset = float(d.get(CONF_TIMEZONE_OFFSET, 0.0))
+        self.round_second = d.get(CONF_ROUND_SECOND, DEFAULT_ROUND_SECOND)
+        self.add_cushion = d.get(CONF_ADD_CUSHION, DEFAULT_ADD_CUSHION)
+        self.dst = bool(d.get(CONF_DST, DEFAULT_DST))
+        self.zman_types = ZMAN_TYPES_COORDS if self.mode == MODE_COORDS else ZMAN_TYPES_METRO
         self._store = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY_PREFIX}_{entry.entry_id}")
         self._cache: dict[str, dict[str, Any]] = {}
 
@@ -69,10 +94,18 @@ class ChaiTablesDataManager:
         table = await async_fetch_year_table(
             self.hass,
             hebrew_year=hebrew_year,
+            cgi_type=cgi_type,
+            mode=self.mode,
             country=self.country,
             metro_area=self.metro_area,
-            cgi_type=cgi_type,
+            table_type=self.table_type,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            elevation=self.elevation,
+            timezone_offset=self.timezone_offset,
             round_second=self.round_second,
+            add_cushion=self.add_cushion,
+            dst=self.dst,
         )
         if table:
             self._cache[key] = table
@@ -80,35 +113,32 @@ class ChaiTablesDataManager:
         return table
 
     async def async_get_day_times(self, target_date: date) -> dict[str, Any]:
-        """Return visible sunrise & sunset for a Gregorian date."""
+        """Return all configured Chai Tables times for a Gregorian date."""
         hinfo = HDateInfo(target_date, diaspora=False)
         hd = hinfo.hdate
         hy = int(hd.year)
         month_key = hd.month.name
         day_str = str(int(hd.day))
-
-        sunrise_table = await self.async_get_year(hy, "0")
-        sunset_table = await self.async_get_year(hy, "1")
-
-        sunrise_hms = sunrise_table.get(month_key, {}).get(day_str)
-        sunset_hms = sunset_table.get(month_key, {}).get(day_str)
-
         tz = ZoneInfo(str(self.hass.config.time_zone))
 
-        def _to_iso(hms: str | None) -> str | None:
-            if not hms:
-                return None
-            hh, mm, ss = (int(x) for x in hms.split(":"))
-            return datetime(target_date.year, target_date.month, target_date.day, hh, mm, ss, tzinfo=tz).isoformat()
-
-        return {
+        out: dict[str, Any] = {
             "date": target_date.isoformat(),
             "hebrew_date": str(hd),
-            "visible_sunrise": _to_iso(sunrise_hms),
-            "visible_sunrise_hms": sunrise_hms,
-            "visible_sunset": _to_iso(sunset_hms),
-            "visible_sunset_hms": sunset_hms,
         }
+
+        for z_key, (cgi_type, _label, _icon) in self.zman_types.items():
+            table = await self.async_get_year(hy, cgi_type)
+            hms = table.get(month_key, {}).get(day_str)
+            out[f"{z_key}_hms"] = hms
+            if hms:
+                hh, mm, ss = (int(x) for x in hms.split(":"))
+                out[z_key] = datetime(
+                    target_date.year, target_date.month, target_date.day, hh, mm, ss, tzinfo=tz
+                ).isoformat()
+            else:
+                out[z_key] = None
+
+        return out
 
 
 def _register_service(hass: HomeAssistant) -> None:

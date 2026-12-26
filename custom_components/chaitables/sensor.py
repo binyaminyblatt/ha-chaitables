@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import logging
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -14,6 +15,8 @@ from homeassistant.util import dt as dt_util
 
 from . import ChaiTablesDataManager
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -29,23 +32,22 @@ async def async_setup_entry(
 
     coordinator = DataUpdateCoordinator(
         hass,
-        logger=__import__("logging").getLogger(__name__),
+        logger=_LOGGER,
         name=f"chaitables_{entry.entry_id}",
         update_method=_async_update,
         update_interval=timedelta(hours=1),
     )
     await coordinator.async_config_entry_first_refresh()
 
-    async_add_entities(
-        [
-            ChaiTablesSensor(coordinator, entry, "visible_sunrise", "Visible Sunrise", "mdi:weather-sunset-up"),
-            ChaiTablesSensor(coordinator, entry, "visible_sunset", "Visible Sunset", "mdi:weather-sunset-down"),
-        ]
-    )
+    entities = [
+        ChaiTablesSensor(coordinator, entry, z_key, label, icon)
+        for z_key, (_cgi_type, label, icon) in mgr.zman_types.items()
+    ]
+    async_add_entities(entities)
 
 
 class ChaiTablesSensor(CoordinatorEntity, SensorEntity):
-    """Representation of a Chai Tables visible sunrise/sunset sensor."""
+    """Representation of a Chai Tables sunrise/sunset sensor."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_has_entity_name = True
