@@ -48,6 +48,7 @@ from .scraper import async_fetch_year_table
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
+PREFETCH_LEAD_DAYS = 60
 
 SERVICE_SCHEMA = vol.Schema(
     {
@@ -85,6 +86,14 @@ class ChaiTablesDataManager:
         if isinstance(stored, dict):
             self._cache = stored
 
+    async def _async_prune_old_years(self, min_year: int) -> None:
+        """Drop cached tables older than min_year to keep storage compact."""
+        stale = [k for k in self._cache if int(k.split(":", 1)[0]) < min_year]
+        if stale:
+            for k in stale:
+                self._cache.pop(k, None)
+            await self._store.async_save(self._cache)
+
     async def async_get_year(self, hebrew_year: int, cgi_type: str) -> dict[str, dict[str, str]]:
         """Return cached year table or fetch from chaitables.com."""
         key = f"{hebrew_year}:{cgi_type}"
@@ -112,7 +121,16 @@ class ChaiTablesDataManager:
             await self._store.async_save(self._cache)
         return table
 
-    async def async_get_day_times(self, target_date: date) -> dict[str, Any]:
+    async def async_prefetch_upcoming_year(self, today: date) -> None:
+        """Prefetch next Hebrew year once within PREFETCH_LEAD_DAYS of Rosh Hashanah."""
+        cur_hy = int(HDateInfo(today, diaspora=False).hdate.year)
+        future_hy = int(HDateInfo(today + timedelta(days=PREFETCH_LEAD_DAYS), diaspora=False).hdate.year)
+        if future_hy > cur_hy:
+            for cgi_type, _label, _icon in self.zman_types.values():
+                await self.async_get_year(future_hy, cgi_type)
+        await self._async_prune_old_years(cur_hy - 1)
+
+    async def async_get_day_times(self, target_date: date, *, prefetch: bool = False) -> dict[str, Any]:
         """Return all configured Chai Tables times for a Gregorian date."""
         hinfo = HDateInfo(target_date, diaspora=False)
         hd = hinfo.hdate
@@ -137,6 +155,9 @@ class ChaiTablesDataManager:
                 ).isoformat()
             else:
                 out[z_key] = None
+
+        if prefetch:
+            await self.async_prefetch_upcoming_year(target_date)
 
         return out
 

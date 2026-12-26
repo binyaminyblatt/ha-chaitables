@@ -28,7 +28,7 @@ async def async_setup_entry(
     mgr: ChaiTablesDataManager = hass.data[DOMAIN][entry.entry_id]
 
     async def _async_update() -> dict[str, Any]:
-        return await mgr.async_get_day_times(dt_util.now().date())
+        return await mgr.async_get_day_times(dt_util.now().date(), prefetch=True)
 
     coordinator = DataUpdateCoordinator(
         hass,
