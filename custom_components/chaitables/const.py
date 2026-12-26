@@ -7,8 +7,8 @@ CONF_COUNTRY = "country"
 CONF_METRO_AREA = "metro_area"
 CONF_ROUND_SECOND = "round_second"
 
-DEFAULT_COUNTRY = "Eretz Yisroel"
-DEFAULT_METRO_AREA = "ירושלים"
+DEFAULT_COUNTRY = "Israel"
+DEFAULT_METRO_AREA = "jerusalem"
 DEFAULT_ROUND_SECOND = "-1"
 
 STORAGE_VERSION = 1
