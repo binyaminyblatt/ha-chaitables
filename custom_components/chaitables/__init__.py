@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ADD_CUSHION,
+    CONF_CITY_GROUP,
     CONF_COUNTRY,
     CONF_DST,
     CONF_ELEVATION,
@@ -26,15 +27,20 @@ from .const import (
     CONF_LONGITUDE,
     CONF_METRO_AREA,
     CONF_MODE,
+    CONF_NEIGHBORHOOD_ID,
     CONF_ROUND_SECOND,
+    CONF_SEARCH_RADIUS,
     CONF_TABLE_TYPE,
     CONF_TIMEZONE_OFFSET,
     DEFAULT_ADD_CUSHION,
+    DEFAULT_CITY_GROUP,
     DEFAULT_COUNTRY,
     DEFAULT_DST,
     DEFAULT_METRO_AREA,
     DEFAULT_MODE,
+    DEFAULT_NEIGHBORHOOD_ID,
     DEFAULT_ROUND_SECOND,
+    DEFAULT_SEARCH_RADIUS,
     DEFAULT_TABLE_TYPE,
     DOMAIN,
     MODE_COORDS,
@@ -69,6 +75,9 @@ class ChaiTablesDataManager:
         self.country = d.get(CONF_COUNTRY, DEFAULT_COUNTRY)
         self.metro_area = d.get(CONF_METRO_AREA, DEFAULT_METRO_AREA)
         self.table_type = d.get(CONF_TABLE_TYPE, DEFAULT_TABLE_TYPE)
+        self.city_group = str(d.get(CONF_CITY_GROUP, DEFAULT_CITY_GROUP))
+        self.neighborhood_id = str(d.get(CONF_NEIGHBORHOOD_ID, DEFAULT_NEIGHBORHOOD_ID))
+        self.search_radius = str(d.get(CONF_SEARCH_RADIUS, DEFAULT_SEARCH_RADIUS))
         self.latitude = float(d.get(CONF_LATITUDE, hass.config.latitude))
         self.longitude = float(d.get(CONF_LONGITUDE, hass.config.longitude))
         self.elevation = float(d.get(CONF_ELEVATION, hass.config.elevation or 0))
@@ -108,6 +117,9 @@ class ChaiTablesDataManager:
             country=self.country,
             metro_area=self.metro_area,
             table_type=self.table_type,
+            city_group=self.city_group,
+            neighborhood_id=self.neighborhood_id,
+            search_radius=self.search_radius,
             latitude=self.latitude,
             longitude=self.longitude,
             elevation=self.elevation,

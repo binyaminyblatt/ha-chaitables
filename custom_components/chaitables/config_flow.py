@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
 from .const import (
     CONF_ADD_CUSHION,
+    CONF_CITY_GROUP,
     CONF_COUNTRY,
     CONF_DST,
     CONF_ELEVATION,
@@ -18,16 +19,21 @@ from .const import (
     CONF_LONGITUDE,
     CONF_METRO_AREA,
     CONF_MODE,
+    CONF_NEIGHBORHOOD_ID,
     CONF_ROUND_SECOND,
+    CONF_SEARCH_RADIUS,
     CONF_TABLE_TYPE,
     CONF_TIMEZONE_OFFSET,
     COUNTRIES,
     DEFAULT_ADD_CUSHION,
+    DEFAULT_CITY_GROUP,
     DEFAULT_COUNTRY,
     DEFAULT_DST,
     DEFAULT_METRO_AREA,
     DEFAULT_MODE,
+    DEFAULT_NEIGHBORHOOD_ID,
     DEFAULT_ROUND_SECOND,
+    DEFAULT_SEARCH_RADIUS,
     DEFAULT_TABLE_TYPE,
     DOMAIN,
     MODE_COORDS,
@@ -77,7 +83,7 @@ class ChaiTablesConfigFlow(ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_MODE, default=DEFAULT_MODE): vol.In(
                     {
-                        MODE_METRO: "Metro Area (Visible & Astronomical Times)",
+                        MODE_METRO: "Metro Area / Neighborhood (Visible & Astronomical Times)",
                         MODE_COORDS: "Worldwide Coordinates (Mishor & Astronomical Times)",
                     }
                 ),
@@ -86,10 +92,13 @@ class ChaiTablesConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=schema)
 
     async def async_step_metro(self, user_input=None) -> ConfigFlowResult:
-        """Configure a ChaiTables Metro Area."""
+        """Configure a ChaiTables Metro Area or Neighborhood."""
         if user_input is not None:
             data = {CONF_MODE: MODE_METRO, **user_input}
-            unique_id = f"metro:{data[CONF_COUNTRY]}:{data[CONF_METRO_AREA]}"
+            unique_id = (
+                f"metro:{data[CONF_COUNTRY]}:{data[CONF_METRO_AREA]}:"
+                f"{data.get(CONF_CITY_GROUP, DEFAULT_CITY_GROUP)}:{data.get(CONF_NEIGHBORHOOD_ID, DEFAULT_NEIGHBORHOOD_ID)}"
+            )
             await self.async_set_unique_id(unique_id)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
@@ -102,8 +111,11 @@ class ChaiTablesConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_COUNTRY, default=DEFAULT_COUNTRY): vol.In(COUNTRIES),
                 vol.Required(CONF_METRO_AREA, default=DEFAULT_METRO_AREA): str,
                 vol.Required(CONF_TABLE_TYPE, default=DEFAULT_TABLE_TYPE): vol.In(
-                    {"BY": "BY (Bikurei Yosef / Standard)", "Chai": "Chai (Full Table)"}
+                    {"BY": "BY (Bikurei Yosef / Standard)", "Chai": "Chai (Neighborhood / Full Table)"}
                 ),
+                vol.Optional(CONF_CITY_GROUP, default=DEFAULT_CITY_GROUP): str,
+                vol.Optional(CONF_NEIGHBORHOOD_ID, default=DEFAULT_NEIGHBORHOOD_ID): str,
+                vol.Optional(CONF_SEARCH_RADIUS, default=DEFAULT_SEARCH_RADIUS): str,
                 vol.Required(CONF_ROUND_SECOND, default=DEFAULT_ROUND_SECOND): vol.In(ROUND_OPTIONS),
                 vol.Required(CONF_ADD_CUSHION, default=DEFAULT_ADD_CUSHION): vol.In(CUSHION_OPTIONS),
                 vol.Required(CONF_DST, default=DEFAULT_DST): bool,

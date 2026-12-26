@@ -5,7 +5,6 @@ from __future__ import annotations
 from html.parser import HTMLParser
 import logging
 import re
-from typing import Any
 
 from aiohttp import ClientError
 
@@ -136,6 +135,9 @@ def build_chaitables_params(
     country: str,
     metro_area: str,
     table_type: str,
+    city_group: str,
+    neighborhood_id: str,
+    search_radius: str,
     latitude: float,
     longitude: float,
     elevation: float,
@@ -144,7 +146,7 @@ def build_chaitables_params(
     add_cushion: str,
     dst: bool,
 ) -> dict[str, str]:
-    """Build ChaiTables CGI query parameters for Metro Area or Worldwide Coordinates."""
+    """Build ChaiTables CGI query parameters for Metro Area/Neighborhood or Worldwide Coordinates."""
     base: dict[str, str] = {
         "cgi_types": cgi_type,
         "cgi_RoundSecond": round_second,
@@ -154,12 +156,11 @@ def build_chaitables_params(
         "cgi_typezman": "-1",
         "cgi_yrheb": str(hebrew_year),
         "cgi_optionheb": "1",
-        "cgi_UserNumber": "295697",
+        "cgi_UserNumber": "295698",
         "cgi_Language": "English",
         "cgi_AllowShaving": "OFF",
     }
     if mode == MODE_COORDS:
-        # ChaiTables uses inverted longitude sign (-East / +West)
         chai_lon = -float(longitude)
         return {
             **base,
@@ -181,9 +182,9 @@ def build_chaitables_params(
         **base,
         "cgi_TableType": table_type,
         "cgi_country": country,
-        "cgi_USAcities1": "1",
-        "cgi_USAcities2": "0",
-        "cgi_searchradius": "",
+        "cgi_USAcities1": city_group,
+        "cgi_USAcities2": neighborhood_id,
+        "cgi_searchradius": search_radius,
         "cgi_Placename": "?",
         "cgi_eroslatitude": "0.0",
         "cgi_eroslongitude": "0.0",
@@ -203,6 +204,9 @@ async def async_fetch_year_table(
     country: str,
     metro_area: str,
     table_type: str,
+    city_group: str,
+    neighborhood_id: str,
+    search_radius: str,
     latitude: float,
     longitude: float,
     elevation: float,
@@ -220,6 +224,9 @@ async def async_fetch_year_table(
         country=country,
         metro_area=metro_area,
         table_type=table_type,
+        city_group=city_group,
+        neighborhood_id=neighborhood_id,
+        search_radius=search_radius,
         latitude=latitude,
         longitude=longitude,
         elevation=elevation,
