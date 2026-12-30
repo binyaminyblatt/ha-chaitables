@@ -243,7 +243,7 @@ async def async_fetch_year_table(
             async with session.get(base_url, params=params, headers=headers, timeout=45) as resp:
                 resp.raise_for_status()
                 text = await resp.text(errors="replace")
-                parsed = parse_chaitables_html(text)
+                parsed = await hass.async_add_executor_job(parse_chaitables_html, text)
                 if parsed:
                     return parsed
         except (ClientError, TimeoutError, ValueError) as err:

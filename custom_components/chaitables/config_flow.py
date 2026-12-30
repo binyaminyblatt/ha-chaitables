@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ADD_CUSHION,
@@ -57,9 +57,9 @@ CUSHION_OPTIONS = {
 }
 
 
-def _default_std_utc_offset(tz_name: str) -> float:
+def _default_std_utc_offset() -> float:
     try:
-        tz = ZoneInfo(tz_name)
+        tz = dt_util.get_default_time_zone()
         jan = datetime(2026, 1, 15, 12, 0, tzinfo=tz)
         off = jan.utcoffset()
         return round(off.total_seconds() / 3600, 2) if off else 0.0
@@ -135,7 +135,7 @@ class ChaiTablesConfigFlow(ConfigFlow, domain=DOMAIN):
                 data=data,
             )
 
-        default_tz = _default_std_utc_offset(str(self.hass.config.time_zone))
+        default_tz = _default_std_utc_offset()
         schema = vol.Schema(
             {
                 vol.Required(CONF_LATITUDE, default=self.hass.config.latitude): vol.Coerce(float),

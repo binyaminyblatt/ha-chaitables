@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="custom_components/chaitables/brand/logo.png" alt="Chai Tables Zmanim" width="160" />
+  <img src="custom_components/chaitables/brand/icon.png" alt="Chai Tables Zmanim" width="160" />
 </p>
 
 <h1 align="center">Chai Tables Zmanim for Home Assistant</h1>

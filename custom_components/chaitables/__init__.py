@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 import logging
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from hdate import HDateInfo
 import voluptuous as vol
@@ -149,7 +148,7 @@ class ChaiTablesDataManager:
         hy = int(hd.year)
         month_key = hd.month.name
         day_str = str(int(hd.day))
-        tz = ZoneInfo(str(self.hass.config.time_zone))
+        tz = dt_util.get_default_time_zone()
 
         out: dict[str, Any] = {
             "date": target_date.isoformat(),
