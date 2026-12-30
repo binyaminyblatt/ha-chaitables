@@ -1,0 +1,44 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Chai Tables Zmanim — Mode",
+        "description": "Choose Metro Area (supports visible horizon sunrise/sunset for ChaiTables cities and neighborhoods worldwide) or Custom Coordinates (supports Mishor & Astronomical sunrise/sunset anywhere on Earth).",
+        "data": {
+          "mode": "Calculation Mode"
+        }
+      },
+      "metro": {
+        "title": "Chai Tables — Metro Area / Neighborhood",
+        "description": "Select your country/region, metro area (e.g. jerusalem, new_york), and optional neighborhood ID (for example: table_type=Chai, city_group=3, neighborhood_id=26, search_radius=1 for Givat Shaul).",
+        "data": {
+          "country": "Country / Region",
+          "metro_area": "Metro Area",
+          "table_type": "Table Type",
+          "city_group": "City / Area Group (optional, e.g. 3 for Jerusalem)",
+          "neighborhood_id": "Neighborhood ID (optional, e.g. 26 for Givat Shaul)",
+          "search_radius": "Search Radius (optional, e.g. 1 for neighborhoods)",
+          "round_second": "Second Rounding",
+          "add_cushion": "Cushion Method",
+          "dst": "Adjust for Daylight Saving Time (DST)"
+        }
+      },
+      "coords": {
+        "title": "Chai Tables — Worldwide Coordinates",
+        "description": "Defaults to your Home Assistant location. Uses ChaiTables Astronomical & Mishor calculations anywhere in the world.",
+        "data": {
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "elevation": "Elevation (meters)",
+          "timezone_offset": "Standard UTC Offset (hours, e.g. 2 for Israel, -5 for NYC)",
+          "round_second": "Second Rounding",
+          "add_cushion": "Cushion Method",
+          "dst": "Adjust for Daylight Saving Time (DST)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This Chai Tables location is already configured."
+    }
+  }
+}
