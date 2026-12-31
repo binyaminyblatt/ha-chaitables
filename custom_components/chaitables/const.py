@@ -74,14 +74,14 @@ ZMAN_TYPES_METRO = {
     "visible_sunrise": ("0", "Visible Sunrise", "mdi:weather-sunset-up"),
     "visible_sunset": ("1", "Visible Sunset", "mdi:weather-sunset-down"),
     "mishor_sunrise": ("2", "Mishor Sunrise", "mdi:weather-sunny"),
-    "astronomical_sunrise": ("3", "Astronomical Sunrise", "mdi:weather-sunrise"),
+    "astronomical_sunrise": ("3", "Astronomical Sunrise", "mdi:weather-sunset-up"),
     "mishor_sunset": ("4", "Mishor Sunset", "mdi:weather-night"),
     "astronomical_sunset": ("5", "Astronomical Sunset", "mdi:weather-sunset"),
 }
 
 ZMAN_TYPES_COORDS = {
     "mishor_sunrise": ("2", "Mishor Sunrise", "mdi:weather-sunny"),
-    "astronomical_sunrise": ("3", "Astronomical Sunrise", "mdi:weather-sunrise"),
+    "astronomical_sunrise": ("3", "Astronomical Sunrise", "mdi:weather-sunset-up"),
     "mishor_sunset": ("4", "Mishor Sunset", "mdi:weather-night"),
     "astronomical_sunset": ("5", "Astronomical Sunset", "mdi:weather-sunset"),
 }
