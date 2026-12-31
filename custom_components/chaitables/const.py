@@ -2,6 +2,7 @@
 
 DOMAIN = "chaitables"
 SERVICE_GET_TIMES = "get_times"
+SERVICE_CLEAR_CACHE = "clear_cache"
 
 CONF_MODE = "mode"
 CONF_COUNTRY = "country"

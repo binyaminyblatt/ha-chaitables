@@ -15,10 +15,7 @@ from .const import MODE_COORDS
 
 _LOGGER = logging.getLogger(__name__)
 
-CHAI_URLS = (
-    "http://www.chaitables.com/cgi-bin/ChaiTables.cgi/",
-    "https://chaitables.com/cgi-bin/ChaiTables.cgi/",
-)
+CHAI_URL = "https://chaitables.com/cgi-bin/ChaiTables.cgi/"
 
 MONTH_MAP = {
     "Tishrey": "TISHREI", "Chesvan": "MARCHESHVAN", "Kislev": "KISLEV",
@@ -215,7 +212,7 @@ async def async_fetch_year_table(
     add_cushion: str,
     dst: bool,
 ) -> dict[str, dict[str, str]]:
-    """Fetch and parse one Hebrew year's Chai Tables grid."""
+    """Fetch and parse one Hebrew year's Chai Tables grid over HTTPS."""
     session = async_get_clientsession(hass)
     params = build_chaitables_params(
         hebrew_year=hebrew_year,
@@ -237,19 +234,14 @@ async def async_fetch_year_table(
     )
     headers = {"User-Agent": "Mozilla/5.0 (compatible; HomeAssistant-ChaiTables/1.1)"}
 
-    last_err: Exception | None = None
-    for base_url in CHAI_URLS:
-        try:
-            async with session.get(base_url, params=params, headers=headers, timeout=45) as resp:
-                resp.raise_for_status()
-                text = await resp.text(errors="replace")
-                parsed = await hass.async_add_executor_job(parse_chaitables_html, text)
-                if parsed:
-                    return parsed
-        except (ClientError, TimeoutError, ValueError) as err:
-            last_err = err
-            _LOGGER.debug("ChaiTables fetch failed on %s (type=%s): %s", base_url, cgi_type, err)
+    try:
+        async with session.get(CHAI_URL, params=params, headers=headers, timeout=45) as resp:
+            resp.raise_for_status()
+            text = await resp.text(errors="replace")
+            parsed = await hass.async_add_executor_job(parse_chaitables_html, text)
+            if parsed:
+                return parsed
+    except (ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.warning("Unable to fetch ChaiTables year %s (type=%s): %s", hebrew_year, cgi_type, err)
 
-    if last_err:
-        _LOGGER.warning("Unable to fetch ChaiTables year %s (type=%s): %s", hebrew_year, cgi_type, last_err)
     return {}

@@ -17,3 +17,7 @@ get_times:
           min: 1
           max: 60
           mode: box
+
+clear_cache:
+  name: Clear Chai Tables Cache
+  description: Clear cached Chai Tables data so the next fetch re-downloads tables from chaitables.com.

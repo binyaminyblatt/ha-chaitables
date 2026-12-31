@@ -43,6 +43,7 @@ from .const import (
     DEFAULT_TABLE_TYPE,
     DOMAIN,
     MODE_COORDS,
+    SERVICE_CLEAR_CACHE,
     SERVICE_GET_TIMES,
     STORAGE_KEY_PREFIX,
     STORAGE_VERSION,
@@ -93,6 +94,11 @@ class ChaiTablesDataManager:
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self._cache = stored
+
+    async def async_clear_cache(self) -> None:
+        """Clear in-memory and persistent cached tables."""
+        self._cache.clear()
+        await self._store.async_remove()
 
     async def _async_prune_old_years(self, min_year: int) -> None:
         """Drop cached tables older than min_year to keep storage compact."""
@@ -174,30 +180,40 @@ class ChaiTablesDataManager:
 
 
 def _register_service(hass: HomeAssistant) -> None:
-    if hass.services.has_service(DOMAIN, SERVICE_GET_TIMES):
-        return
+    if not hass.services.has_service(DOMAIN, SERVICE_GET_TIMES):
+        async def handle_get_times(call: ServiceCall) -> ServiceResponse:
+            managers: list[ChaiTablesDataManager] = list(hass.data.get(DOMAIN, {}).values())
+            if not managers:
+                return {"days": {}}
+            mgr = managers[0]
+            start: date = call.data.get("start_date") or dt_util.now().date()
+            days_count: int = call.data["days"]
 
-    async def handle_get_times(call: ServiceCall) -> ServiceResponse:
-        managers: list[ChaiTablesDataManager] = list(hass.data.get(DOMAIN, {}).values())
-        if not managers:
-            return {"days": {}}
-        mgr = managers[0]
-        start: date = call.data.get("start_date") or dt_util.now().date()
-        days_count: int = call.data["days"]
+            days: dict[str, Any] = {}
+            for offset in range(days_count):
+                cur = start + timedelta(days=offset)
+                days[cur.isoformat()] = await mgr.async_get_day_times(cur)
+            return {"days": days}
 
-        days: dict[str, Any] = {}
-        for offset in range(days_count):
-            cur = start + timedelta(days=offset)
-            days[cur.isoformat()] = await mgr.async_get_day_times(cur)
-        return {"days": days}
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_GET_TIMES,
+            handle_get_times,
+            schema=SERVICE_SCHEMA,
+            supports_response=SupportsResponse.ONLY,
+        )
 
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_GET_TIMES,
-        handle_get_times,
-        schema=SERVICE_SCHEMA,
-        supports_response=SupportsResponse.ONLY,
-    )
+    if not hass.services.has_service(DOMAIN, SERVICE_CLEAR_CACHE):
+        async def handle_clear_cache(_call: ServiceCall) -> None:
+            for mgr in list(hass.data.get(DOMAIN, {}).values()):
+                await mgr.async_clear_cache()
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_CLEAR_CACHE,
+            handle_clear_cache,
+            schema=vol.Schema({}),
+        )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
