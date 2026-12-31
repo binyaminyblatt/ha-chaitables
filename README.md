@@ -35,3 +35,9 @@ A standalone Home Assistant custom integration that fetches and caches **Chai Ta
   - Fetches an entire Hebrew year in a single request and caches it persistently in Home Assistant `.storage`.
   - Automatically prefetches the next Hebrew year **60 days before Rosh Hashanah** and prunes old years.
 - **Future Forecast Service (`chaitables.get_times`):** Returns multi-day sunrise/sunset times for any `start_date` and `days` (`1–60`).
+
+---
+
+## Tzedakah-ware
+
+This project is licensed under the **MIT License** (see `LICENSE`) — free to use, modify, and share with no obligations. That said, Chai Tables Zmanim is **tzedakah-ware**: if you enjoy using this integration, please consider giving some amount of money to *tzedakah* (charity).
