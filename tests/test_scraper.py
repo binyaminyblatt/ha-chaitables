@@ -1,4 +1,4 @@
-"""Tests for Chai Tables HTML scraper (including leap-year Adar I / Adar II)."""
+"""Tests for Chai Tables HTML scraper (including leap-year Adar I / Adar II and hdate Months)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,23 @@ from pathlib import Path
 import sys
 import types
 import unittest
+
+HDATE_MONTH_NAMES = {
+    "TISHREI",
+    "MARCHESHVAN",
+    "KISLEV",
+    "TEVET",
+    "SHVAT",
+    "ADAR",
+    "ADAR_I",
+    "ADAR_II",
+    "NISAN",
+    "IYYAR",
+    "SIVAN",
+    "TAMMUZ",
+    "AV",
+    "ELUL",
+}
 
 
 def _load_scraper_module():
@@ -68,7 +85,18 @@ def _build_table_html(headers: list[str], rows: int = 30) -> str:
 
 
 class TestScraperLeapYear(unittest.TestCase):
-    """Verify leap-year and regular-year month header parsing."""
+    """Verify leap-year, regular-year, and hdate.Months header mapping."""
+
+    def test_month_map_values_match_hdate_months(self) -> None:
+        try:
+            from hdate.hebrew_date import Months
+
+            expected_names = {m.name for m in Months}
+        except ImportError:
+            expected_names = HDATE_MONTH_NAMES
+
+        mapped_values = set(scraper.MONTH_MAP.values())
+        self.assertEqual(mapped_values, expected_names)
 
     def test_english_leap_year_adar_i_and_adar_ii(self) -> None:
         headers = [
@@ -78,7 +106,9 @@ class TestScraperLeapYear(unittest.TestCase):
         parsed = scraper.parse_chaitables_html(_build_table_html(headers))
         self.assertIn("ADAR_I", parsed)
         self.assertIn("ADAR_II", parsed)
+        self.assertIn("IYYAR", parsed)
         self.assertNotIn("ADAR", parsed)
+        self.assertNotIn("IYAR", parsed)
         self.assertEqual(parsed["ADAR_I"]["1"], "06:06:35")
         self.assertEqual(parsed["ADAR_II"]["1"], "06:07:42")
 
@@ -90,6 +120,7 @@ class TestScraperLeapYear(unittest.TestCase):
         parsed = scraper.parse_chaitables_html(_build_table_html(headers))
         self.assertIn("ADAR_I", parsed)
         self.assertIn("ADAR_II", parsed)
+        self.assertIn("IYYAR", parsed)
         self.assertNotIn("ADAR", parsed)
         self.assertEqual(len(parsed["ADAR_I"]), 30)
         self.assertEqual(len(parsed["ADAR_II"]), 30)
@@ -97,10 +128,11 @@ class TestScraperLeapYear(unittest.TestCase):
     def test_non_leap_year_adar(self) -> None:
         headers = [
             "Tishrey", "Chesvan", "Kislev", "Teves", "Shvat",
-            "Adar", "Nisan", "Iyar", "Sivan", "Tamuz", "Av", "Elul",
+            "Adar", "Nisan", "Iyyar", "Sivan", "Tamuz", "Av", "Elul",
         ]
         parsed = scraper.parse_chaitables_html(_build_table_html(headers))
         self.assertIn("ADAR", parsed)
+        self.assertIn("IYYAR", parsed)
         self.assertNotIn("ADAR_I", parsed)
         self.assertNotIn("ADAR_II", parsed)
 

@@ -21,12 +21,12 @@ MONTH_MAP = {
     "Tishrey": "TISHREI", "Chesvan": "MARCHESHVAN", "Kislev": "KISLEV",
     "Teves": "TEVET", "Shvat": "SHVAT", "Adar": "ADAR",
     "Adar I": "ADAR_I", "Adar II": "ADAR_II", "Nisan": "NISAN",
-    "Iyar": "IYAR", "Iyyar": "IYAR", "Sivan": "SIVAN",
+    "Iyar": "IYYAR", "Iyyar": "IYYAR", "Sivan": "SIVAN",
     "Tamuz": "TAMMUZ", "Av": "AV", "Elul": "ELUL",
     "תשרי": "TISHREI", "מרחשון": "MARCHESHVAN", "חשוון": "MARCHESHVAN",
     "כסלו": "KISLEV", "טבת": "TEVET", "שבט": "SHVAT", "אדר": "ADAR",
     "אדר א": "ADAR_I", "אדר ב": "ADAR_II", "ניסן": "NISAN",
-    "אייר": "IYAR", "סיון": "SIVAN", "סיוון": "SIVAN",
+    "אייר": "IYYAR", "סיון": "SIVAN", "סיוון": "SIVAN",
     "תמוז": "TAMMUZ", "אב": "AV", "אלול": "ELUL",
 }
 SORTED_MONTH_ITEMS = sorted(MONTH_MAP.items(), key=lambda kv: len(kv[0]), reverse=True)

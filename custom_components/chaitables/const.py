@@ -87,4 +87,4 @@ ZMAN_TYPES_COORDS = {
 }
 
 STORAGE_VERSION = 1
-STORAGE_KEY_PREFIX = "chaitables_cache_v2"
+STORAGE_KEY_PREFIX = "chaitables_cache_v3"
