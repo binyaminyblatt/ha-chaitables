@@ -29,6 +29,7 @@ MONTH_MAP = {
     "אייר": "IYAR", "סיון": "SIVAN", "סיוון": "SIVAN",
     "תמוז": "TAMMUZ", "אב": "AV", "אלול": "ELUL",
 }
+SORTED_MONTH_ITEMS = sorted(MONTH_MAP.items(), key=lambda kv: len(kv[0]), reverse=True)
 
 TIME_RE = re.compile(r"^\d{1,2}:\d{2}(?::\d{2})?$")
 
@@ -77,6 +78,18 @@ class _TableParser(HTMLParser):
             self._cur_cell.append(data)
 
 
+def _match_month_header(cell: str) -> str | None:
+    """Match a table header cell to a canonical month key, checking exact/longest labels first."""
+    clean = cell.replace('"', "").replace("'", "").strip()
+    for label, month_key in SORTED_MONTH_ITEMS:
+        if label == clean:
+            return month_key
+    for label, month_key in SORTED_MONTH_ITEMS:
+        if label in clean:
+            return month_key
+    return None
+
+
 def parse_chaitables_html(html_text: str) -> dict[str, dict[str, str]]:
     """Parse a Chai Tables HTML page into {MONTH_KEY: {day_str: HH:MM:SS}}."""
     parser = _TableParser()
@@ -88,11 +101,9 @@ def parse_chaitables_html(html_text: str) -> dict[str, dict[str, str]]:
 
         for r_idx, row in enumerate(table):
             for c_idx, cell in enumerate(row):
-                clean = cell.replace('"', "").replace("'", "").strip()
-                for label, month_key in MONTH_MAP.items():
-                    if label == clean or label in clean:
-                        col_to_month[c_idx] = month_key
-                        break
+                month_key = _match_month_header(cell)
+                if month_key is not None:
+                    col_to_month[c_idx] = month_key
             if len(col_to_month) >= 6:
                 start_row = r_idx + 1
                 break
