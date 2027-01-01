@@ -4,6 +4,8 @@
 
 <h1 align="center">Chai Tables Zmanim for Home Assistant</h1>
 
+> **Officially listed in HACS / Home Assistant Marketplace!** Search for **Chai Tables Zmanim** directly in HACS — no custom repository URL required.
+
 <p align="center">
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-chaitables&category=integration">
     <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store." />
@@ -17,10 +19,10 @@ A standalone Home Assistant custom integration that fetches and caches **Chai Ta
 
 ---
 
-## One-Click Installation
+## Installation
 
-1. Click **Open HACS Repository** above (or add `https://github.com/binyaminyblatt/ha-chaitables` as a **Custom repository** → **Integration** in HACS).
-2. Click **Download** on **Chai Tables Zmanim**, then restart Home Assistant.
+1. Open **HACS** (or **Settings → Marketplace**) in Home Assistant, search for **Chai Tables Zmanim**, and click **Download** (or click the **Open HACS Repository** badge above).
+2. Restart Home Assistant.
 3. Click **Add Integration** above (or go to **Settings → Devices & Services → Add Integration → Chai Tables Zmanim**).
 
 ---
@@ -34,7 +36,16 @@ A standalone Home Assistant custom integration that fetches and caches **Chai Ta
 - **Gentle Yearly Caching + 60-Day Proactive Prefetch:**
   - Fetches an entire Hebrew year in a single request and caches it persistently in Home Assistant `.storage`.
   - Automatically prefetches the next Hebrew year **60 days before Rosh Hashanah** and prunes old years.
-- **Future Forecast Service (`chaitables.get_times`):** Returns multi-day sunrise/sunset times for any `start_date` and `days` (`1–60`).
+- **Future Forecast Services:**
+  - `chaitables.get_times`: Returns multi-day sunrise/sunset times for any `start_date` and `days` (`1–60`).
+  - `chaitables.clear_cache`: Clears cached tables so the next fetch re-downloads fresh data.
+
+---
+
+## Support & Contributing
+
+- **Star this repo!** If Chai Tables Zmanim helps you, please give it a **★ Star** on GitHub — it really helps others discover it!
+- **Ideas & Pull Requests welcome:** Bug reports, feature ideas, and PRs are always welcome.
 
 ---
 
